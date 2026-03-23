@@ -1,0 +1,1830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Datadog Study Notes</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Syne:wght@400;500;600;700;800&family=Inter:wght@300;400;500&display=swap');
+
+  :root {
+    --dd-purple: #632CA6;
+    --dd-purple-light: #8B5CF6;
+    --dd-purple-pale: #F3EFFD;
+    --dd-green: #1DB954;
+    --dd-green-pale: #EDFAF3;
+    --dd-orange: #FF6B35;
+    --dd-orange-pale: #FFF3EE;
+    --dd-blue: #1B6AC6;
+    --dd-blue-pale: #EBF3FD;
+    --dd-red: #D63B3B;
+    --dd-red-pale: #FDEAEA;
+    --dd-yellow: #E8A020;
+    --dd-yellow-pale: #FEF8EC;
+    --bg: #F7F6F3;
+    --surface: #FFFFFF;
+    --border: #E5E2D9;
+    --text: #1A1A1A;
+    --text-muted: #6B6860;
+    --text-light: #9B9890;
+    --mono: 'IBM Plex Mono', monospace;
+    --display: 'Syne', sans-serif;
+    --body: 'Inter', sans-serif;
+    --radius: 10px;
+    --radius-lg: 16px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--body);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1.7;
+  }
+
+  /* === HEADER === */
+  .header {
+    background: var(--dd-purple);
+    color: white;
+    padding: 48px 40px 36px;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::before {
+    content: '';
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 300px; height: 300px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.05);
+  }
+  .header::after {
+    content: '';
+    position: absolute;
+    bottom: -80px; left: 30%;
+    width: 400px; height: 200px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.04);
+  }
+  .header-badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.2);
+    padding: 4px 12px;
+    border-radius: 20px;
+    display: inline-block;
+    margin-bottom: 16px;
+    color: rgba(255,255,255,0.9);
+  }
+  .header h1 {
+    font-family: var(--display);
+    font-size: 44px;
+    font-weight: 800;
+    line-height: 1.1;
+    margin-bottom: 12px;
+    position: relative;
+    z-index: 1;
+  }
+  .header p {
+    font-size: 16px;
+    color: rgba(255,255,255,0.75);
+    max-width: 540px;
+    position: relative;
+    z-index: 1;
+  }
+  .header-stats {
+    display: flex;
+    gap: 32px;
+    margin-top: 28px;
+    position: relative;
+    z-index: 1;
+  }
+  .stat-item { text-align: left; }
+  .stat-num {
+    font-family: var(--display);
+    font-size: 26px;
+    font-weight: 700;
+    color: white;
+  }
+  .stat-label {
+    font-size: 12px;
+    color: rgba(255,255,255,0.6);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-family: var(--mono);
+  }
+
+  /* === NAV === */
+  .nav-bar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 40px;
+    display: flex;
+    gap: 0;
+    overflow-x: auto;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    scrollbar-width: none;
+  }
+  .nav-bar::-webkit-scrollbar { display: none; }
+  .nav-item {
+    padding: 14px 16px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+    cursor: pointer;
+    white-space: nowrap;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    font-family: var(--body);
+    background: none;
+    border-top: none;
+    border-left: none;
+    border-right: none;
+  }
+  .nav-item:hover { color: var(--dd-purple); }
+  .nav-item.active {
+    color: var(--dd-purple);
+    border-bottom-color: var(--dd-purple);
+    font-weight: 600;
+  }
+
+  /* === MAIN LAYOUT === */
+  .main { max-width: 900px; margin: 0 auto; padding: 40px 40px; }
+
+  /* === MODULE SECTIONS === */
+  .module { display: none; }
+  .module.active { display: block; }
+
+  .module-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+    margin-bottom: 32px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+  }
+  .module-num {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: white;
+    background: var(--dd-purple);
+    padding: 6px 10px;
+    border-radius: 6px;
+    letter-spacing: 0.1em;
+    white-space: nowrap;
+    margin-top: 4px;
+  }
+  .module-title {
+    font-family: var(--display);
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--text);
+  }
+  .module-desc {
+    font-size: 15px;
+    color: var(--text-muted);
+    margin-top: 6px;
+    line-height: 1.6;
+  }
+
+  /* === SUMMARY BOX === */
+  .summary-box {
+    background: var(--dd-purple-pale);
+    border: 1px solid #C4B5F0;
+    border-left: 4px solid var(--dd-purple);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    margin-bottom: 32px;
+  }
+  .summary-box h3 {
+    font-family: var(--display);
+    font-size: 14px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--dd-purple);
+    margin-bottom: 10px;
+  }
+  .summary-box p { font-size: 14px; color: #3D2B7A; line-height: 1.7; }
+
+  /* === SECTIONS === */
+  .section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 28px;
+    margin-bottom: 20px;
+  }
+  .section-title {
+    font-family: var(--display);
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section-title .icon {
+    width: 28px; height: 28px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+  .icon-def { background: var(--dd-blue-pale); color: var(--dd-blue); }
+  .icon-flow { background: var(--dd-green-pale); color: var(--dd-green); }
+  .icon-tip { background: var(--dd-yellow-pale); color: var(--dd-yellow); }
+  .icon-warn { background: var(--dd-red-pale); color: var(--dd-red); }
+  .icon-lab { background: var(--dd-orange-pale); color: var(--dd-orange); }
+  .icon-qa { background: var(--dd-purple-pale); color: var(--dd-purple); }
+
+  /* === DEFINITION CARDS === */
+  .def-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 12px;
+    margin-top: 4px;
+  }
+  .def-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+  }
+  .def-term {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--dd-purple);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 6px;
+  }
+  .def-body {
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+
+  /* === STEPS === */
+  .steps { counter-reset: step; }
+  .step {
+    display: flex;
+    gap: 14px;
+    margin-bottom: 16px;
+    align-items: flex-start;
+  }
+  .step-num {
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    background: var(--dd-purple);
+    color: white;
+    font-size: 12px;
+    font-weight: 600;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-family: var(--mono);
+    margin-top: 1px;
+  }
+  .step-content { flex: 1; }
+  .step-content strong {
+    font-size: 14px;
+    font-weight: 600;
+    display: block;
+    margin-bottom: 4px;
+    color: var(--text);
+  }
+  .step-content p { font-size: 13px; color: var(--text-muted); margin: 0; }
+
+  /* === CODE BLOCK === */
+  .code-block {
+    background: #1E1B2E;
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.7;
+    color: #C9C2E8;
+    overflow-x: auto;
+    margin: 12px 0;
+    position: relative;
+  }
+  .code-block .comment { color: #6B6485; }
+  .code-block .keyword { color: #BD93F9; }
+  .code-block .string { color: #9ECE6A; }
+  .code-block .value { color: #F1C04B; }
+  .code-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-light);
+    margin-bottom: 4px;
+    display: block;
+  }
+
+  /* === TIPS === */
+  .tip-list { list-style: none; }
+  .tip-list li {
+    padding: 8px 0 8px 22px;
+    position: relative;
+    font-size: 14px;
+    color: var(--text);
+    border-bottom: 1px solid var(--border);
+    line-height: 1.6;
+  }
+  .tip-list li:last-child { border-bottom: none; }
+  .tip-list li::before {
+    content: '✓';
+    position: absolute;
+    left: 0;
+    color: var(--dd-green);
+    font-weight: 700;
+    font-size: 12px;
+    top: 10px;
+  }
+  .pitfall-list { list-style: none; }
+  .pitfall-list li {
+    padding: 8px 0 8px 22px;
+    position: relative;
+    font-size: 14px;
+    color: var(--text);
+    border-bottom: 1px solid var(--border);
+    line-height: 1.6;
+  }
+  .pitfall-list li:last-child { border-bottom: none; }
+  .pitfall-list li::before {
+    content: '✗';
+    position: absolute;
+    left: 0;
+    color: var(--dd-red);
+    font-weight: 700;
+    font-size: 12px;
+    top: 10px;
+  }
+
+  /* === HANDS-ON LAB === */
+  .lab-box {
+    background: linear-gradient(135deg, #FFF8F5 0%, #FEF3ED 100%);
+    border: 1px solid #FBCFBD;
+    border-left: 4px solid var(--dd-orange);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+  }
+  .lab-box h4 {
+    font-family: var(--display);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--dd-orange);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .lab-tasks { list-style: none; }
+  .lab-tasks li {
+    padding: 6px 0 6px 20px;
+    position: relative;
+    font-size: 13px;
+    color: #5A3219;
+  }
+  .lab-tasks li::before {
+    content: '→';
+    position: absolute;
+    left: 0;
+    color: var(--dd-orange);
+    font-weight: 600;
+  }
+
+  /* === Q&A === */
+  .qa-item {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  .qa-q {
+    padding: 14px 18px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--surface);
+    transition: background 0.15s;
+    gap: 12px;
+    user-select: none;
+  }
+  .qa-q:hover { background: var(--bg); }
+  .qa-q .chevron {
+    font-size: 12px;
+    color: var(--text-muted);
+    transition: transform 0.2s;
+    flex-shrink: 0;
+  }
+  .qa-q.open .chevron { transform: rotate(180deg); }
+  .qa-a {
+    display: none;
+    padding: 14px 18px;
+    font-size: 13px;
+    color: var(--text-muted);
+    background: var(--dd-purple-pale);
+    border-top: 1px solid #C4B5F0;
+    line-height: 1.7;
+  }
+  .qa-a.open { display: block; }
+
+  /* === ASCII DIAGRAM === */
+  .ascii-diagram {
+    background: #0F0D1A;
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.6;
+    color: #8BE9FD;
+    overflow-x: auto;
+    white-space: pre;
+  }
+
+  /* === BADGE TAGS === */
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    letter-spacing: 0.05em;
+  }
+  .tag-purple { background: var(--dd-purple-pale); color: var(--dd-purple); border: 1px solid #C4B5F0; }
+  .tag-blue { background: var(--dd-blue-pale); color: var(--dd-blue); border: 1px solid #B5D0F0; }
+  .tag-green { background: var(--dd-green-pale); color: #0D8A40; border: 1px solid #A8E8C8; }
+  .tag-orange { background: var(--dd-orange-pale); color: #C04E20; border: 1px solid #FBCFBD; }
+
+  /* === TABLE === */
+  .info-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .info-table th {
+    background: var(--bg);
+    padding: 10px 14px;
+    text-align: left;
+    font-weight: 600;
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    border-bottom: 2px solid var(--border);
+  }
+  .info-table td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+    vertical-align: top;
+  }
+  .info-table tr:last-child td { border-bottom: none; }
+  .info-table tr:hover td { background: var(--bg); }
+
+  /* === ALERT BOXES === */
+  .alert {
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    margin: 12px 0;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .alert-warn {
+    background: var(--dd-yellow-pale);
+    border: 1px solid #F0C54A;
+    border-left: 3px solid var(--dd-yellow);
+    color: #5A3F08;
+  }
+  .alert-info {
+    background: var(--dd-blue-pale);
+    border: 1px solid #B5D0F0;
+    border-left: 3px solid var(--dd-blue);
+    color: #0C2E5A;
+  }
+
+  /* === PROGRESS === */
+  .progress-bar {
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-bottom: 28px;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--dd-purple);
+    border-radius: 2px;
+    transition: width 0.4s ease;
+  }
+
+  /* === TWO COLUMN GRID === */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  @media (max-width: 640px) { .two-col { grid-template-columns: 1fr; } }
+
+  /* === ARCH BOX === */
+  .arch-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 6px 0;
+  }
+  .arch-box {
+    background: var(--dd-purple-pale);
+    border: 1px solid #C4B5F0;
+    border-radius: 6px;
+    padding: 8px 14px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--dd-purple);
+    font-family: var(--mono);
+    white-space: nowrap;
+  }
+  .arch-box.green { background: var(--dd-green-pale); border-color: #A8E8C8; color: #0D8A40; }
+  .arch-box.blue { background: var(--dd-blue-pale); border-color: #B5D0F0; color: var(--dd-blue); }
+  .arch-box.orange { background: var(--dd-orange-pale); border-color: #FBCFBD; color: #C04E20; }
+  .arch-arrow { color: var(--text-light); font-size: 16px; }
+
+  h2.sub {
+    font-family: var(--display);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    margin: 16px 0 10px;
+  }
+  p { margin-bottom: 10px; font-size: 14px; color: var(--text-muted); }
+  ul, ol { padding-left: 20px; margin-bottom: 10px; }
+  li { font-size: 14px; color: var(--text-muted); margin-bottom: 4px; line-height: 1.6; }
+  strong { color: var(--text); font-weight: 600; }
+  code {
+    font-family: var(--mono);
+    font-size: 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 1px 6px;
+    border-radius: 4px;
+    color: var(--dd-purple);
+  }
+
+  /* === FOOTER NAV === */
+  .module-nav {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 40px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+  }
+  .nav-btn {
+    padding: 10px 20px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: var(--body);
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .nav-btn:hover { color: var(--dd-purple); border-color: var(--dd-purple); background: var(--dd-purple-pale); }
+  .nav-btn.primary { background: var(--dd-purple); color: white; border-color: var(--dd-purple); }
+  .nav-btn.primary:hover { background: #7C3FBF; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-badge">Study Notes · 9 Modules</div>
+  <h1>Datadog Mastery<br>Study Guide</h1>
+  <p>Comprehensive notes covering observability, monitoring, APM, log management, security, and automation.</p>
+  <div class="header-stats">
+    <div class="stat-item"><div class="stat-num">9</div><div class="stat-label">Modules</div></div>
+    <div class="stat-item"><div class="stat-num">9</div><div class="stat-label">Labs</div></div>
+    <div class="stat-item"><div class="stat-num">80+</div><div class="stat-label">Key Concepts</div></div>
+    <div class="stat-item"><div class="stat-num">54</div><div class="stat-label">Q&A Cards</div></div>
+  </div>
+</div>
+
+<div class="nav-bar" id="navBar">
+  <button class="nav-item active" onclick="showModule(0)">01 · Intro</button>
+  <button class="nav-item" onclick="showModule(1)">02 · Infrastructure</button>
+  <button class="nav-item" onclick="showModule(2)">03 · Dashboards</button>
+  <button class="nav-item" onclick="showModule(3)">04 · Alerts</button>
+  <button class="nav-item" onclick="showModule(4)">05 · APM</button>
+  <button class="nav-item" onclick="showModule(5)">06 · Logs</button>
+  <button class="nav-item" onclick="showModule(6)">07 · Synthetic & RUM</button>
+  <button class="nav-item" onclick="showModule(7)">08 · Security</button>
+  <button class="nav-item" onclick="showModule(8)">09 · Automation</button>
+</div>
+
+<div class="main">
+  <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:11%"></div></div>
+
+  <!-- ===== MODULE 1 ===== -->
+  <div class="module active" id="mod0">
+    <div class="module-header">
+      <div class="module-num">MOD 01</div>
+      <div>
+        <div class="module-title">Introduction &amp; Basics</div>
+        <div class="module-desc">Understand what Datadog is, the pillars of observability, and how its core components fit together.</div>
+      </div>
+    </div>
+
+    <div class="summary-box">
+      <h3>📋 Module Summary</h3>
+      <p>Datadog is a cloud-scale monitoring and observability platform. It unifies three observability pillars — <strong>Metrics, Traces, and Logs</strong> — into one platform. Its architecture relies on the <strong>Datadog Agent</strong> collecting data, <strong>Integrations</strong> connecting third-party tools, and <strong>Dashboards</strong> for visualization. This module covers the foundational concepts before you touch any hands-on configuration.</p>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-def">📖</span> Key Definitions</div>
+      <div class="def-grid">
+        <div class="def-card"><div class="def-term">Datadog</div><div class="def-body">A SaaS-based monitoring and analytics platform for cloud applications, infrastructure, and security.</div></div>
+        <div class="def-card"><div class="def-term">Observability</div><div class="def-body">The ability to understand a system's internal state by examining its external outputs (metrics, logs, traces).</div></div>
+        <div class="def-card"><div class="def-term">Metrics</div><div class="def-body">Numerical time-series data points (e.g., CPU %, request count). Aggregated over time for trend analysis.</div></div>
+        <div class="def-card"><div class="def-term">Traces</div><div class="def-body">Records of a single request's journey through distributed services, showing latency at each hop.</div></div>
+        <div class="def-card"><div class="def-term">Logs</div><div class="def-body">Timestamped text records of events happening inside an application or system.</div></div>
+        <div class="def-card"><div class="def-term">Agent</div><div class="def-body">A lightweight process running on your hosts that collects metrics, traces, and logs and ships them to Datadog.</div></div>
+        <div class="def-card"><div class="def-term">Integration</div><div class="def-body">A pre-built connector enabling Datadog to collect data from a specific technology (AWS, PostgreSQL, Nginx, etc.).</div></div>
+        <div class="def-card"><div class="def-term">Dashboard</div><div class="def-body">A customizable visual workspace containing widgets (graphs, tables, maps) for monitoring data.</div></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-def">🔭</span> The 3 Pillars of Observability</div>
+      <div class="ascii-diagram">
+  ┌─────────────────────────────────────────────────────────────────┐
+  │                    OBSERVABILITY STACK                          │
+  ├──────────────────┬──────────────────┬──────────────────────────┤
+  │    METRICS       │     TRACES       │        LOGS              │
+  │                  │                  │                          │
+  │  What is the     │  Why is it slow? │  What exactly happened?  │
+  │  system doing?   │                  │                          │
+  │                  │  Request path    │  Event records           │
+  │  CPU: 87%        │  → Service A     │  [ERROR] DB timeout      │
+  │  Mem: 4.2 GB     │    → Service B   │  [INFO]  User logged in  │
+  │  Req/s: 1240     │      → DB        │  [WARN]  Cache miss      │
+  │                  │                  │                          │
+  │  Aggregated      │  Distributed     │  Unstructured →          │
+  │  Time-series     │  Waterfall       │  Structured/Parsed       │
+  └──────────────────┴──────────────────┴──────────────────────────┘</div>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-flow">⚙️</span> Datadog Architecture Overview</div>
+      <p>Data flows from your infrastructure through the Agent to Datadog's backend, where it is indexed and made accessible through the UI and API.</p>
+      <div style="margin: 16px 0;">
+        <div class="arch-row">
+          <div class="arch-box">Your Host / Container</div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-box">Datadog Agent</div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-box blue">Datadog Backend</div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-box green">Dashboards / Alerts / API</div>
+        </div>
+        <div class="arch-row" style="margin-top:8px">
+          <div class="arch-box orange">Cloud (AWS/GCP/Azure)</div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-box">Integration (API-based)</div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-box blue">Datadog Backend</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-def">💰</span> Pricing Plans Overview</div>
+      <table class="info-table">
+        <thead><tr><th>Plan</th><th>Best For</th><th>Key Features</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Free</strong></td><td>Learning / small teams</td><td>5 hosts, 1-day metric retention, core dashboards</td></tr>
+          <tr><td><strong>Pro</strong></td><td>Growing teams</td><td>Infrastructure monitoring, 15-month retention, 10 custom metrics/host</td></tr>
+          <tr><td><strong>Enterprise</strong></td><td>Large orgs</td><td>Unlimited features, custom metrics, SLAs, SSO/SAML</td></tr>
+          <tr><td><strong>Add-ons</strong></td><td>Specific features</td><td>APM, Log Management, RUM, Security — priced separately</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-lab">🧪</span> Hands-on Lab</div>
+      <div class="lab-box">
+        <h4>🔬 Lab 1: Getting Started with Datadog</h4>
+        <ul class="lab-tasks">
+          <li>Go to <strong>app.datadoghq.com</strong> and sign up for a free account (no credit card required)</li>
+          <li>Complete the onboarding wizard — it guides you through installing your first Agent</li>
+          <li>Explore the left nav: <strong>Infrastructure → Hosts Map</strong> to see your host appear</li>
+          <li>Navigate to <strong>Metrics → Explorer</strong> and search for <code>system.cpu.user</code></li>
+          <li>Explore <strong>Dashboards → Dashboard List</strong> and open a pre-built integration dashboard</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-tip">💡</span> Tips &amp; Common Pitfalls</div>
+      <div class="two-col">
+        <div>
+          <h2 class="sub">✅ Best Practices</h2>
+          <ul class="tip-list">
+            <li>Always use tags from day one — they make filtering much easier later</li>
+            <li>Understand that metrics and logs are billed separately</li>
+            <li>Use the <strong>Datadog US1</strong> region for lowest latency if you're in the US</li>
+            <li>Bookmark the <strong>Events</strong> page — it shows your timeline of changes</li>
+          </ul>
+        </div>
+        <div>
+          <h2 class="sub">❌ Common Pitfalls</h2>
+          <ul class="pitfall-list">
+            <li>Confusing Metrics with Events — they are different data types</li>
+            <li>Assuming the free plan supports long-term retention (it's only 1 day)</li>
+            <li>Installing the Agent without configuring API key properly</li>
+            <li>Mixing up Traces (APM) with Logs — enable APM separately</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-qa">❓</span> Quick Revision Q&amp;A</div>
+      <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)">What are the 3 pillars of observability in Datadog?<span class="chevron">▼</span></div><div class="qa-a"><strong>Metrics</strong> (time-series numerical data), <strong>Traces</strong> (distributed request paths), and <strong>Logs</strong> (text event records). Together they answer: what's happening, why it's slow, and what exactly occurred.</div></div>
+      <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)">What is the Datadog Agent and what does it do?<span class="chevron">▼</span></div><div class="qa-a">A lightweight daemon installed on your hosts. It collects system metrics (CPU, memory, disk, network), application traces, and logs, then forwards them securely to Datadog's backend over HTTPS.</div></div>
+      <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)">What is the difference between an Integration and the Agent?<span class="chevron">▼</span></div><div class="qa-a">The <strong>Agent</strong> runs on your host and collects data locally. An <strong>Integration</strong> is a plug-in (run by the Agent or via cloud API calls) that adds support for specific technologies like AWS, Nginx, or PostgreSQL.</div></div>
+      <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)">How does Datadog price its product?<span class="chevron">▼</span></div><div class="qa-a">By host (infrastructure), with separate pricing for APM (per host), Logs (ingestion/indexing GB), RUM (sessions), and Synthetic tests (runs). The free tier covers up to 5 hosts with limited retention.</div></div>
+      <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)">What is the difference between a Metric and an Event in Datadog?<span class="chevron">▼</span></div><div class="qa-a">A <strong>Metric</strong> is a numeric time-series value (e.g., CPU = 82%). An <strong>Event</strong> is a discrete notification (e.g., "deploy triggered at 2:30pm"). Events appear on the Event Stream and can be overlaid on graphs.</div></div>
+      <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)">What is observability and how is it different from monitoring?<span class="chevron">▼</span></div><div class="qa-a"><strong>Monitoring</strong> tells you when something is wrong (alerts on known failure modes). <strong>Observability</strong> lets you understand WHY something is wrong, even in novel scenarios, by querying metrics, traces, and logs together.</div></div>
+    </div>
+
+    <div class="module-nav">
+      <span></span>
+      <button class="nav-btn primary" onclick="showModule(1)">Next: Infrastructure Monitoring →</button>
+    </div>
+  </div>
+
+  <!-- ===== MODULE 2 ===== -->
+  <div class="module" id="mod1">
+    <div class="module-header">
+      <div class="module-num">MOD 02</div>
+      <div>
+        <div class="module-title">Infrastructure Monitoring</div>
+        <div class="module-desc">Install the Datadog Agent across different environments and start collecting system-level metrics.</div>
+      </div>
+    </div>
+
+    <div class="summary-box">
+      <h3>📋 Module Summary</h3>
+      <p>Infrastructure monitoring is the foundation of Datadog. The <strong>Agent</strong> is installed on hosts (Linux, Windows, Kubernetes) and collects CPU, memory, disk, and network data. <strong>Tags</strong> are metadata labels that enable filtering and grouping across your fleet. Cloud integrations (AWS, Azure, GCP) allow agentless metric collection via cloud APIs.</p>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-flow">⚙️</span> Installing the Datadog Agent</div>
+      <div class="steps">
+        <div class="step"><div class="step-num">1</div><div class="step-content"><strong>Linux (one-line install)</strong><p>Run the official install script. Sets up the Agent as a systemd service.</p></div></div>
+        <div class="step"><div class="step-num">2</div><div class="step-content"><strong>Set your API Key</strong><p>Edit <code>/etc/datadog-agent/datadog.yaml</code> and add <code>api_key: YOUR_KEY</code>.</p></div></div>
+        <div class="step"><div class="step-num">3</div><div class="step-content"><strong>Verify the Agent is running</strong><p>Run <code>datadog-agent status</code> to see checks, collector, and forwarder state.</p></div></div>
+        <div class="step"><div class="step-num">4</div><div class="step-content"><strong>Windows</strong><p>Download the MSI installer from the Datadog UI. Paste the API key during installation. Service starts automatically.</p></div></div>
+        <div class="step"><div class="step-num">5</div><div class="step-content"><strong>Docker/Containers</strong><p>Run the Agent as a container with <code>DD_API_KEY</code> env var and bind-mount the Docker socket.</p></div></div>
+        <div class="step"><div class="step-num">6</div><div class="step-content"><strong>Kubernetes (Helm)</strong><p>Use the official Datadog Helm chart. The DaemonSet ensures the Agent runs on every node.</p></div></div>
+      </div>
+      <span class="code-label">Linux Quick Install</span>
+      <div class="code-block">DD_API_KEY=<span class="value">&lt;YOUR_API_KEY&gt;</span> DD_SITE=<span class="string">"datadoghq.com"</span> \
+  bash -c <span class="string">"$(curl -L https://s3.amazonaws.com/dd-agent/scripts/install_script_agent7.sh)"</span>
+
+<span class="comment"># Verify Agent status</span>
+sudo datadog-agent status
+
+<span class="comment"># Restart Agent after config changes</span>
+sudo systemctl restart datadog-agent</div>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-def">📖</span> Key Metrics Collected by the Agent</div>
+      <table class="info-table">
+        <thead><tr><th>Category</th><th>Metric Name</th><th>What It Tells You</th></tr></thead>
+        <tbody>
+          <tr><td><strong>CPU</strong></td><td><code>system.cpu.user</code>, <code>system.cpu.system</code></td><td>CPU time spent in user/kernel space</td></tr>
+          <tr><td><strong>Memory</strong></td><td><code>system.mem.used</code>, <code>system.mem.free</code></td><td>RAM utilization and availability</td></tr>
+          <tr><td><strong>Disk</strong></td><td><code>system.disk.used</code>, <code>system.fs.inodes.in_use</code></td><td>Disk space and inode usage</td></tr>
+          <tr><td><strong>Network</strong></td><td><code>system.net.bytes_rcvd</code>, <code>system.net.bytes_sent</code></td><td>Network I/O throughput</td></tr>
+          <tr><td><strong>Load</strong></td><td><code>system.load.1</code>, <code>system.load.5</code></td><td>Average number of processes waiting for CPU</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-def">🏷️</span> Understanding Tags</div>
+      <p>Tags are <code>key:value</code> pairs that add context to your metrics, traces, and logs. They are the most important concept for filtering and grouping data at scale.</p>
+      <div class="def-grid">
+        <div class="def-card"><div class="def-term">Host Tag</div><div class="def-body">Automatically added per host. Example: <code>host:web-01</code></div></div>
+        <div class="def-card"><div class="def-term">Environment Tag</div><div class="def-body">Custom env classification. Example: <code>env:production</code>, <code>env:staging</code></div></div>
+        <div class="def-card"><div class="def-term">Service Tag</div><div class="def-body">Identifies the app/service. Example: <code>service:checkout</code></div></div>
+        <div class="def-card"><div class="def-term">Team Tag</div><div class="def-body">Ownership metadata. Example: <code>team:backend</code>, <code>team:sre</code></div></div>
+      </div>
+      <span class="code-label">Configuring Tags in datadog.yaml</span>
+      <div class="code-block"><span class="comment"># /etc/datadog-agent/datadog.yaml</span>
+<span class="keyword">tags</span>:
+  - <span class="string">env:production</span>
+  - <span class="string">team:backend</span>
+  - <span class="string">region:us-east-1</span>
+  - <span class="string">service:api-server</span></div>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-def">☁️</span> Cloud Integrations (AWS / Azure / GCP)</div>
+      <p>Cloud integrations work without an Agent — Datadog polls cloud provider APIs to pull metrics. They use IAM roles (AWS), Service Principals (Azure), or Service Accounts (GCP).</p>
+      <div class="ascii-diagram">
+  AWS Account                         Datadog
+  ┌─────────────────────┐            ┌──────────────────┐
+  │  CloudWatch Metrics │ ──────────▶│  AWS Integration │
+  │  EC2, RDS, ELB,     │  API Poll  │  (every 10 min)  │
+  │  Lambda, S3...      │            │                  │
+  └─────────────────────┘            │  Metrics, Events,│
+                                     │  Tags from AWS   │
+  IAM Role (ReadOnly)  ──────────────▶  forwarded to    │
+  + External ID                      │  Datadog UI      │
+                                     └──────────────────┘</div>
+      <div class="alert alert-info">ℹ️ <strong>Tip:</strong> After enabling the AWS integration, auto-discovery populates your host map with EC2 instances, even those without the Agent installed.</div>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-lab">🧪</span> Hands-on Lab</div>
+      <div class="lab-box">
+        <h4>🔬 Lab 2: Agent Install + Infrastructure Dashboard</h4>
+        <ul class="lab-tasks">
+          <li>SSH into a Linux VM (EC2, DigitalOcean Droplet, etc.) and run the one-line install script</li>
+          <li>Verify the Agent appears in <strong>Infrastructure → Host Map</strong> within 2-3 minutes</li>
+          <li>Add tags <code>env:lab</code> and <code>team:student</code> to your <code>datadog.yaml</code> and restart the agent</li>
+          <li>Open <strong>Metrics → Explorer</strong> and plot <code>system.cpu.user</code> grouped by <code>host</code></li>
+          <li>Navigate to <strong>Dashboards</strong> and clone the default Host Dashboard for your host</li>
+          <li><strong>Bonus:</strong> Connect the AWS integration and observe EC2 metrics flowing in</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-tip">💡</span> Tips &amp; Best Practices</div>
+      <div class="two-col">
+        <div>
+          <ul class="tip-list">
+            <li>Use consistent tag naming conventions across all teams from day one</li>
+            <li>Always set <code>env:</code>, <code>service:</code>, and <code>team:</code> tags — they power Unified Service Tagging</li>
+            <li>Use the <strong>Kubernetes Helm chart</strong> for K8s — DaemonSet ensures full coverage</li>
+            <li>Enable <code>process_agent</code> to also collect running process info</li>
+          </ul>
+        </div>
+        <div>
+          <ul class="pitfall-list">
+            <li>Forgetting to allowlist the agent's outbound port 443 in firewall rules</li>
+            <li>Using spaces in tag values — use underscores: <code>env:prod_us</code></li>
+            <li>Running multiple agents on the same host — only one should run</li>
+            <li>Not restarting the Agent after editing config files</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-qa">❓</span> Quick Revision Q&amp;A</div>
+      <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)">How do you verify the Datadog Agent is running correctly?<span class="chevron">▼</span></div><div class="qa-a">Run <code>sudo datadog-agent status</code>. This shows all checks running, the forwarder status, the API key (masked), and any errors. You should see "Agent is running" and checks reporting OK.</div></div>
+      <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)">What is Unified Service Tagging and why is it important?<span class="chevron">▼</span></div><div class="qa-a">Unified Service Tagging means consistently applying <code>env:</code>, <code>service:</code>, and <code>version:</code> tags across metrics, traces, and logs. This allows you to pivot from a slow trace to the related logs and infrastructure metrics for the exact same service and environment.</div></div>
+      <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)">How does the AWS integration differ from the Agent-based approach?<span class="chevron">▼</span></div><div class="qa-a">The AWS integration is <strong>agentless</strong> — Datadog uses an IAM role to poll CloudWatch APIs for metrics (EC2, RDS, ELB, Lambda). The Agent, when installed on an EC2 instance, provides more granular system-level metrics and lower polling latency.</div></div>
+      <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)">Where do you configure the Datadog Agent on Linux?<span class="chevron">▼</span></div><div class="qa-a">The main config file is <code>/etc/datadog-agent/datadog.yaml</code>. Integration-specific configs live in <code>/etc/datadog-agent/conf.d/</code> (e.g., <code>nginx.d/conf.yaml</code>).</div></div>
+      <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)">What is a DaemonSet in Kubernetes and why use it for Datadog?<span class="chevron">▼</span></div><div class="qa-a">A DaemonSet ensures that exactly one pod runs on every node in a Kubernetes cluster. Deploying the Datadog Agent as a DaemonSet guarantees full visibility into every node's metrics, logs, and traces without manual configuration per node.</div></div>
+      <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)">Give three examples of useful custom tags and what they enable.<span class="chevron">▼</span></div><div class="qa-a"><strong>env:production</strong> — filter dashboards to only production hosts. <strong>team:payments</strong> — scope alerts to only the payments team's services. <strong>region:eu-west-1</strong> — compare latency between AWS regions on a single graph.</div></div>
+    </div>
+
+    <div class="module-nav">
+      <button class="nav-btn" onclick="showModule(0)">← Previous</button>
+      <button class="nav-btn primary" onclick="showModule(2)">Next: Dashboards →</button>
+    </div>
+  </div>
+
+  <!-- ===== MODULE 3 ===== -->
+  <div class="module" id="mod2">
+    <div class="module-header">
+      <div class="module-num">MOD 03</div>
+      <div>
+        <div class="module-title">Dashboards &amp; Visualizations</div>
+        <div class="module-desc">Build powerful, filterable dashboards using widgets, custom graphs, and Datadog's query language.</div>
+      </div>
+    </div>
+
+    <div class="summary-box">
+      <h3>📋 Module Summary</h3>
+      <p>Dashboards are the primary way teams visualize their data. Datadog offers two dashboard types: <strong>Timeboards</strong> (synchronized time window, great for correlation) and <strong>Screenboards</strong> (freeform layout, great for NOC/status boards). You can build widgets for metrics, logs, traces, and more, and filter everything by tags.</p>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-def">📊</span> Dashboard Types Comparison</div>
+      <table class="info-table">
+        <thead><tr><th>Feature</th><th>Timeboard</th><th>Screenboard</th></tr></thead>
+        <tbody>
+          <tr><td>Layout</td><td>Grid-based, fixed rows</td><td>Freeform, drag anywhere</td></tr>
+          <tr><td>Time sync</td><td>All graphs share one time window</td><td>Each widget can have its own</td></tr>
+          <tr><td>Best for</td><td>Troubleshooting, correlating events</td><td>Status boards, NOC displays</td></tr>
+          <tr><td>Sharing</td><td>Snapshot sharing, embeds</td><td>Public URL sharing</td></tr>
+          <tr><td>Template Variables</td><td>Yes</td><td>Yes</td></tr>
+        </tbody>
+      </table>
+      <div class="alert alert-info">ℹ️ In newer versions of Datadog, both types are unified under a single "Dashboard" but the distinction still applies conceptually.</div>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-def">🧩</span> Widget Types</div>
+      <div class="def-grid">
+        <div class="def-card"><div class="def-term">Timeseries</div><div class="def-body">Line/area chart of a metric over time. Most common widget for trend analysis.</div></div>
+        <div class="def-card"><div class="def-term">Query Value</div><div class="def-body">Single large number showing the current value of a metric. Great for SLAs and KPIs.</div></div>
+        <div class="def-card"><div class="def-term">Top List</div><div class="def-body">Ranked list of top values (e.g., top 10 hosts by CPU usage).</div></div>
+        <div class="def-card"><div class="def-term">Heatmap</div><div class="def-body">Shows distribution of a metric across many hosts. Dense visual for fleet-wide health.</div></div>
+        <div class="def-card"><div class="def-term">Table</div><div class="def-body">Tabular view of metrics grouped by tags. Useful for host-by-host breakdowns.</div></div>
+        <div class="def-card"><div class="def-term">Distribution</div><div class="def-body">Histogram/percentile view of a metric's distribution. Critical for latency analysis.</div></div>
+        <div class="def-card"><div class="def-term">Service Map</div><div class="def-body">Visual graph of service dependencies from APM trace data.</div></div>
+        <div class="def-card"><div class="def-term">Log Stream</div><div class="def-body">Live or historical log events filtered by query, embedded in a dashboard.</div></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-flow">📝</span> Writing Metric Queries (DDog Query Language)</div>
+      <p>Datadog uses a functional query syntax. Understanding it unlocks full power over visualizations.</p>
+      <span class="code-label">Query Syntax Examples</span>
+      <div class="code-block"><span class="comment"># Basic: Average CPU for all hosts</span>
+avg:<span class="keyword">system.cpu.user</span>{*}
+
+<span class="comment"># Filtered by tag: CPU for production hosts only</span>
+avg:<span class="keyword">system.cpu.user</span>{<span class="string">env:production</span>}
+
+<span class="comment"># Grouped by tag: avg CPU per availability zone</span>
+avg:<span class="keyword">system.cpu.user</span>{<span class="string">env:production</span>} by {<span class="value">availability-zone</span>}
+
+<span class="comment"># Multiple aggregations: max over top 5 hosts</span>
+top(avg:<span class="keyword">system.cpu.user</span>{*} by {<span class="value">host</span>}, 5, <span class="string">'max'</span>, <span class="string">'desc'</span>)
+
+<span class="comment"># Arithmetic: Calculate memory used %</span>
+100 * avg:<span class="keyword">system.mem.used</span>{*} / avg:<span class="keyword">system.mem.total</span>{*}</div>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-flow">🔧</span> Template Variables</div>
+      <p>Template Variables make dashboards dynamic — they let viewers filter all widgets simultaneously without editing the dashboard.</p>
+      <div class="steps">
+        <div class="step"><div class="step-num">1</div><div class="step-content"><strong>Add a Template Variable</strong><p>Click the gear icon → Template Variables → Add Variable. Set the tag key (e.g., <code>env</code>).</p></div></div>
+        <div class="step"><div class="step-num">2</div><div class="step-content"><strong>Reference it in queries</strong><p>In widget queries, use <code>$env</code> to reference the variable: <code>avg:system.cpu.user{$env}</code></p></div></div>
+        <div class="step"><div class="step-num">3</div><div class="step-content"><strong>Set defaults</strong><p>Set a default value (e.g., <code>env:production</code>) so the dashboard loads with sensible data immediately.</p></div></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-lab">🧪</span> Hands-on Lab</div>
+      <div class="lab-box">
+        <h4>🔬 Lab 3: Multi-Host Dashboard</h4>
+        <ul class="lab-tasks">
+          <li>Create a new <strong>Timeboard</strong> named "Infrastructure Overview"</li>
+          <li>Add a <strong>Timeseries</strong> widget: <code>avg:system.cpu.user{*} by {host}</code></li>
+          <li>Add a <strong>Timeseries</strong> widget: memory usage percentage using arithmetic query</li>
+          <li>Add a <strong>Top List</strong> widget: top 10 hosts by network bytes sent</li>
+          <li>Add a <strong>Heatmap</strong> widget for disk I/O across all hosts</li>
+          <li>Create a Template Variable for <code>env</code> and apply it to all widgets</li>
+          <li>Share the dashboard via a public snapshot link</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-tip">💡</span> Tips &amp; Best Practices</div>
+      <ul class="tip-list">
+        <li>Always add Template Variables to production dashboards — they dramatically increase reusability</li>
+        <li>Use the <code>by {host}</code> grouping to see per-host breakdown on timeseries widgets</li>
+        <li>Clone an existing dashboard as a starting point instead of building from scratch</li>
+        <li>Pin important dashboards to the left nav for quick access by your team</li>
+        <li>Use <strong>Annotations</strong> to mark deploy events on graphs for instant correlation</li>
+      </ul>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-qa">❓</span> Quick Revision Q&amp;A</div>
+      <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)">What is the difference between a Timeboard and a Screenboard?<span class="chevron">▼</span></div><div class="qa-a">A <strong>Timeboard</strong> has all widgets locked to the same time window — perfect for correlating events. A <strong>Screenboard</strong> has a freeform layout where each widget can have its own time range — perfect for high-level status/NOC displays.</div></div>
+      <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)">How would you show average CPU only for production hosts?<span class="chevron">▼</span></div><div class="qa-a">Use the tag filter in the query: <code>avg:system.cpu.user{env:production}</code>. This scopes the metric only to hosts tagged with <code>env:production</code>.</div></div>
+      <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)">What are Template Variables and why use them?<span class="chevron">▼</span></div><div class="qa-a">Template Variables are dynamic filters (e.g., <code>$env</code>, <code>$service</code>) that let users filter all widgets on a dashboard simultaneously without editing the dashboard. They make one dashboard serve many teams or environments.</div></div>
+      <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)">Which widget type is best for showing latency percentiles (p50, p95, p99)?<span class="chevron">▼</span></div><div class="qa-a">The <strong>Distribution</strong> widget. It shows the histogram and percentile breakdown of a metric's values, which is essential for understanding the tail latency that affects the slowest users.</div></div>
+      <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)">How do you compute memory used percentage in a Datadog query?<span class="chevron">▼</span></div><div class="qa-a">Use arithmetic: <code>100 * avg:system.mem.used{*} / avg:system.mem.total{*}</code>. Datadog supports basic arithmetic operations between metric queries within a widget.</div></div>
+    </div>
+
+    <div class="module-nav">
+      <button class="nav-btn" onclick="showModule(1)">← Previous</button>
+      <button class="nav-btn primary" onclick="showModule(3)">Next: Alerts & Monitors →</button>
+    </div>
+  </div>
+
+  <!-- ===== MODULE 4 ===== -->
+  <div class="module" id="mod3">
+    <div class="module-header">
+      <div class="module-num">MOD 04</div>
+      <div>
+        <div class="module-title">Alerts &amp; Monitors</div>
+        <div class="module-desc">Configure intelligent alerting to detect anomalies and notify the right people via Slack, PagerDuty, and more.</div>
+      </div>
+    </div>
+
+    <div class="summary-box">
+      <h3>📋 Module Summary</h3>
+      <p>Monitors are Datadog's alerting mechanism. They continuously evaluate conditions and fire alerts when thresholds are crossed. Datadog supports metric monitors, anomaly detection, composite monitors, and service-level checks. Notifications can be sent to Slack, PagerDuty, email, webhooks, and more.</p>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-def">📖</span> Monitor Types</div>
+      <div class="def-grid">
+        <div class="def-card"><div class="def-term">Metric Monitor</div><div class="def-body">Alerts when a metric crosses a static threshold. Example: alert if CPU > 90% for 5 minutes.</div></div>
+        <div class="def-card"><div class="def-term">Anomaly Monitor</div><div class="def-body">Uses ML to detect abnormal patterns compared to historical baselines. No fixed threshold needed.</div></div>
+        <div class="def-card"><div class="def-term">Composite Monitor</div><div class="def-body">Combines multiple monitors with AND/OR logic. Example: alert only when CPU is high AND memory is low.</div></div>
+        <div class="def-card"><div class="def-term">Service Check</div><div class="def-body">Monitors the status of an integration check (OK/WARNING/CRITICAL). Example: Postgres connection status.</div></div>
+        <div class="def-card"><div class="def-term">Log Monitor</div><div class="def-body">Fires when log events matching a query exceed a count threshold over a time window.</div></div>
+        <div class="def-card"><div class="def-term">Forecast Monitor</div><div class="def-body">Predicts when a metric will cross a threshold based on trend analysis. Useful for disk space alerts.</div></div>
+        <div class="def-card"><div class="def-term">Outlier Monitor</div><div class="def-body">Detects when one host behaves differently from its peers in the same group.</div></div>
+        <div class="def-card"><div class="def-term">SLO Monitor</div><div class="def-body">Tracks error budget burn rate for Service Level Objectives.</div></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-flow">⚙️</span> Monitor Alert States</div>
+      <div class="ascii-diagram">
+   Monitor Evaluation Cycle
+   ──────────────────────────────────────────────────
+   
+   Metric Value     Threshold          Alert State
+   ─────────────────────────────────────────────────
+   
+   [OK]         ────────────── OK ──────────────▶ ✓ OK
+                                
+                        WARN threshold (e.g. 70%)
+   [WARNING]    ────────────── WARNING ─────────▶ ⚠ WARN → Notify
+                
+                        ALERT threshold (e.g. 90%)
+   [ALERT]      ────────────── CRITICAL ─────────▶ 🚨 ALERT → PagerDuty/Slack
+   
+   ─────────────────────────────────────────────────
+   Recovery:    Back below threshold → RESOLVED ✓
+   No Data:     No data for N minutes → NODATA state</div>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-flow">🔧</span> Creating a Monitor — Step by Step</div>
+      <div class="steps">
+        <div class="step"><div class="step-num">1</div><div class="step-content"><strong>Choose Monitor Type</strong><p>Go to Monitors → New Monitor. Select Metric, Anomaly, Log, etc.</p></div></div>
+        <div class="step"><div class="step-num">2</div><div class="step-content"><strong>Define the Metric Query</strong><p>Enter the query, e.g. <code>avg(last_5m):avg:system.cpu.user{env:production} by {host} > 90</code></p></div></div>
+        <div class="step"><div class="step-num">3</div><div class="step-content"><strong>Set Alert Conditions</strong><p>Set WARN (e.g. >70%) and ALERT (e.g. >90%) thresholds. Optionally set "require full window" to avoid flappy alerts.</p></div></div>
+        <div class="step"><div class="step-num">4</div><div class="step-content"><strong>Configure Notification</strong><p>Add message, mention <code>@slack-channel</code>, <code>@pagerduty</code>, or team email. Use template variables like <code>{{host.name}}</code> in messages.</p></div></div>
+        <div class="step"><div class="step-num">5</div><div class="step-content"><strong>Set Tags and Team</strong><p>Tag the monitor with <code>env:</code>, <code>service:</code>, <code>team:</code> for filtering and routing.</p></div></div>
+        <div class="step"><div class="step-num">6</div><div class="step-content"><strong>Save and Test</strong><p>Use "Test Notifications" to simulate an alert firing and verify the Slack/PagerDuty message looks correct.</p></div></div>
+      </div>
+      <span class="code-label">Monitor Notification Message Template</span>
+      <div class="code-block"><span class="comment"># In the notification message field:</span>
+
+🚨 <span class="keyword">High CPU Alert</span> on <span class="value">{{host.name}}</span>
+
+<span class="string">Environment:</span> <span class="value">{{env}}</span>
+<span class="string">Current Value:</span> <span class="value">{{value}}</span>%
+<span class="string">Threshold:</span> 90%
+
+<span class="comment"># Alert routing by team:</span>
+<span class="value">{{#is_alert}}</span> @pagerduty-oncall <span class="value">{{/is_alert}}</span>
+<span class="value">{{#is_warning}}</span> @slack-infra-team <span class="value">{{/is_warning}}</span>
+<span class="value">{{#is_recovery}}</span> @slack-infra-team <span class="value">{{/is_recovery}}</span></div>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-lab">🧪</span> Hands-on Lab</div>
+      <div class="lab-box">
+        <h4>🔬 Lab 4: Building Production-Ready Monitors</h4>
+        <ul class="lab-tasks">
+          <li>Create a <strong>Metric Monitor</strong>: alert if <code>system.cpu.user</code> exceeds 85% for 5 min on any production host</li>
+          <li>Create a <strong>Log Monitor</strong>: alert if more than 10 ERROR-level logs appear in a 5-minute window</li>
+          <li>Create an <strong>Anomaly Monitor</strong> on request rate to catch traffic spikes without a fixed threshold</li>
+          <li>Configure notifications to send to a Slack channel (use an incoming webhook)</li>
+          <li>Build a <strong>Composite Monitor</strong>: fire only when CPU alert AND memory alert are both active</li>
+          <li>Set up a <strong>Downtime</strong> to silence alerts during a scheduled maintenance window</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-tip">💡</span> Tips &amp; Best Practices</div>
+      <ul class="tip-list">
+        <li>Always set both WARN and ALERT thresholds — WARN gives early warning; ALERT triggers paging</li>
+        <li>Use <strong>evaluation delay</strong> for cloud metrics (AWS CloudWatch) which have 10+ min lag</li>
+        <li>Use <strong>multi-alert</strong> mode to create one monitor that fires per-host or per-service automatically</li>
+        <li>Set <strong>renotify intervals</strong> so alerts don't silently expire if not acknowledged</li>
+        <li>Use <strong>Downtime schedules</strong> for maintenance windows to prevent alert fatigue</li>
+      </ul>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-qa">❓</span> Quick Revision Q&amp;A</div>
+      <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)">What is the difference between a Metric Monitor and an Anomaly Monitor?<span class="chevron">▼</span></div><div class="qa-a">A <strong>Metric Monitor</strong> fires when a metric crosses a fixed, manually set threshold. An <strong>Anomaly Monitor</strong> uses ML to learn the historical pattern of a metric and alerts when current behavior deviates significantly — useful for metrics with seasonal patterns (e.g., traffic spikes during business hours).</div></div>
+      <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)">What is a Composite Monitor and when would you use one?<span class="chevron">▼</span></div><div class="qa-a">A Composite Monitor combines two or more monitors with boolean logic (A AND B, A OR B). Example: alert only when <em>both</em> high CPU AND low disk space occur simultaneously, reducing false positives from either condition alone.</div></div>
+      <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)">How do you prevent noisy alerts from auto-recovered transient spikes?<span class="chevron">▼</span></div><div class="qa-a">Set the evaluation window (e.g., "last 5 minutes") and use the "require a full window of data" option. This means the metric must sustain the threshold for the full window before alerting, filtering out brief spikes.</div></div>
+      <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)">What is the NODATA state in a monitor?<span class="chevron">▼</span></div><div class="qa-a">When a monitor receives no data for a configured number of minutes, it enters the NODATA state and can optionally send an alert. This is useful to detect when a host goes offline or a metric stops being reported.</div></div>
+      <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)">How do you route critical alerts to PagerDuty and non-critical to Slack only?<span class="chevron">▼</span></div><div class="qa-a">Use conditional template variables in the notification message: <code>{{#is_alert}} @pagerduty {{/is_alert}}</code> for the ALERT state and <code>{{#is_warning}} @slack-channel {{/is_warning}}</code> for the WARNING state. Different severity states trigger different notification destinations.</div></div>
+    </div>
+
+    <div class="module-nav">
+      <button class="nav-btn" onclick="showModule(2)">← Previous</button>
+      <button class="nav-btn primary" onclick="showModule(4)">Next: APM →</button>
+    </div>
+  </div>
+
+  <!-- ===== MODULE 5 ===== -->
+  <div class="module" id="mod4">
+    <div class="module-header">
+      <div class="module-num">MOD 05</div>
+      <div>
+        <div class="module-title">Application Performance Monitoring (APM)</div>
+        <div class="module-desc">Instrument your applications for distributed tracing, measure latency, and identify bottlenecks across microservices.</div>
+      </div>
+    </div>
+
+    <div class="summary-box">
+      <h3>📋 Module Summary</h3>
+      <p>APM (Application Performance Monitoring) provides deep visibility into application behavior through <strong>distributed tracing</strong>. Each request is tracked across all services as a <strong>Trace</strong>, made up of individual <strong>Spans</strong>. The Service Map visualizes dependencies. APM helps identify which service is causing high latency, errors, or throughput drops.</p>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-def">📖</span> Key APM Concepts</div>
+      <div class="def-grid">
+        <div class="def-card"><div class="def-term">Trace</div><div class="def-body">The complete journey of a single request through all services. Has a unique Trace ID.</div></div>
+        <div class="def-card"><div class="def-term">Span</div><div class="def-body">A single unit of work within a trace (one service call, one DB query). Has a start time, duration, and status.</div></div>
+        <div class="def-card"><div class="def-term">Service</div><div class="def-body">A logical component of your application (e.g., "checkout-service", "auth-api", "postgres-db").</div></div>
+        <div class="def-card"><div class="def-term">Resource</div><div class="def-body">A specific operation within a service (e.g., "GET /api/orders", "SELECT * FROM users").</div></div>
+        <div class="def-card"><div class="def-term">Service Map</div><div class="def-body">Auto-generated visual graph showing which services call which, with latency and error rates on edges.</div></div>
+        <div class="def-card"><div class="def-term">Flame Graph</div><div class="def-body">Visual representation of a trace showing all spans, their duration, and nesting. Used to identify bottlenecks.</div></div>
+        <div class="def-card"><div class="def-term">RED Metrics</div><div class="def-body">Rate (requests/sec), Errors (error %), Duration (latency). The three key APM metrics to monitor per service.</div></div>
+        <div class="def-card"><div class="def-term">Instrumentation</div><div class="def-body">Adding tracing code to your application, either via auto-instrumentation libraries or manual SDK calls.</div></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-flow">🔀</span> How Distributed Tracing Works</div>
+      <div class="ascii-diagram">
+  Incoming Request
+        │
+        ▼
+  ┌─────────────┐  Trace ID: abc123
+  │  API Gateway │  Span 1 ──────────────────────────────────────┐
+  │  (50ms)      │                                               │
+  └──────┬───────┘                                               │
+         │ calls                                                 │
+         ▼                                                       │
+  ┌─────────────┐  Span 2 ──────────────────────────────┐       │
+  │  Auth Svc   │  (12ms)                               │       │
+  └──────┬───────┘                                       │       │
+         │ calls                                         │       │
+         ▼                                               │       │
+  ┌─────────────┐  Span 3 ───────────────────┐          │       │
+  │  Order Svc  │  (25ms)                   │          │       │
+  └──────┬───────┘                           │          │       │
+         │ queries                           │          │       │
+         ▼                                   │          │       │
+  ┌─────────────┐  Span 4 ───────┐          │          │       │
+  │  Database   │  (18ms)       │          │          │       │
+  └─────────────┘               └──────────┘──────────┘───────┘
+  
+  Flame Graph shows total latency: 50ms (where did the time go?)</div>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-flow">⚙️</span> Instrumenting Applications</div>
+      <p>Datadog uses language-specific tracing libraries (ddtrace) to auto-instrument popular frameworks.</p>
+      <span class="code-label">Python (Flask/Django)</span>
+      <div class="code-block"><span class="comment"># Install the ddtrace library</span>
+pip install ddtrace
+
+<span class="comment"># Auto-instrument by prefixing your run command</span>
+DD_SERVICE=<span class="string">"my-api"</span> DD_ENV=<span class="string">"production"</span> DD_VERSION=<span class="string">"1.2.3"</span> \
+  ddtrace-run python app.py
+
+<span class="comment"># Manual span creation (for custom operations)</span>
+<span class="keyword">from</span> ddtrace <span class="keyword">import</span> tracer
+
+<span class="keyword">with</span> tracer.trace(<span class="string">"custom.operation"</span>, service=<span class="string">"my-api"</span>) <span class="keyword">as</span> span:
+    span.set_tag(<span class="string">"user.id"</span>, user_id)
+    result = do_expensive_operation()</div>
+      <span class="code-label">Node.js</span>
+      <div class="code-block"><span class="comment">// Install: npm install dd-trace</span>
+<span class="comment">// Add at the TOP of your entry point (before other imports)</span>
+<span class="keyword">const</span> tracer = require(<span class="string">'dd-trace'</span>).init({
+  service: <span class="string">'node-api'</span>,
+  env: <span class="string">'production'</span>,
+  version: <span class="string">'1.0.0'</span>
+})</div>
+      <span class="code-label">Java (Spring Boot)</span>
+      <div class="code-block"><span class="comment"># Add JVM flag to your startup command</span>
+java -javaagent:/path/to/dd-java-agent.jar \
+  -Ddd.service=<span class="string">my-java-app</span> \
+  -Ddd.env=<span class="string">production</span> \
+  -jar myapp.jar</div>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-lab">🧪</span> Hands-on Lab</div>
+      <div class="lab-box">
+        <h4>🔬 Lab 5: Trace a Microservices Request</h4>
+        <ul class="lab-tasks">
+          <li>Enable APM on your Datadog Agent: set <code>apm_config.enabled: true</code> in <code>datadog.yaml</code></li>
+          <li>Instrument a sample Python Flask app with <code>ddtrace-run</code> and the Unified Service Tags</li>
+          <li>Navigate to <strong>APM → Services</strong> and find your service in the list</li>
+          <li>Open the <strong>Service Map</strong> and observe dependencies between services</li>
+          <li>Click into a trace and explore the <strong>Flame Graph</strong> — identify the slowest span</li>
+          <li>Create an APM monitor on p99 latency > 500ms for your service</li>
+          <li><strong>Bonus:</strong> Use "Continuous Profiler" to find the hot code path causing latency</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-tip">💡</span> Tips &amp; Best Practices</div>
+      <ul class="tip-list">
+        <li>Always set <code>DD_VERSION</code> — this enables you to compare traces between deploys</li>
+        <li>Use the <strong>Service Catalog</strong> to document ownership and runbooks per service</li>
+        <li>Correlate traces with logs by enabling <code>DD_LOGS_INJECTION=true</code> — trace IDs appear in logs automatically</li>
+        <li>Monitor <strong>p99 latency</strong>, not just average — averages hide tail latency that affects real users</li>
+        <li>Use <strong>Error Tracking</strong> to group similar errors and track their frequency over time</li>
+      </ul>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-qa">❓</span> Quick Revision Q&amp;A</div>
+      <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)">What is the difference between a Trace and a Span?<span class="chevron">▼</span></div><div class="qa-a">A <strong>Trace</strong> represents the entire end-to-end journey of one request (has a unique Trace ID). A <strong>Span</strong> represents one unit of work within that trace — e.g., one API call, one database query. A trace is composed of many spans arranged in a parent-child hierarchy.</div></div>
+      <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)">What are RED Metrics in APM?<span class="chevron">▼</span></div><div class="qa-a"><strong>R</strong>ate (requests per second — throughput), <strong>E</strong>rror rate (% of requests that result in errors), <strong>D</strong>uration (latency, usually at p50/p95/p99 percentiles). These three metrics together give a complete picture of a service's health.</div></div>
+      <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)">How does Datadog APM auto-instrument applications?<span class="chevron">▼</span></div><div class="qa-a">Via language-specific tracing libraries (<code>ddtrace</code> for Python, <code>dd-trace</code> for Node.js, Java Agent JAR). These libraries patch popular frameworks (Flask, Express, Spring) at startup to automatically capture spans for HTTP calls, DB queries, cache operations, etc. — without changing application code.</div></div>
+      <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)">How do you correlate a trace with the application logs for the same request?<span class="chevron">▼</span></div><div class="qa-a">Enable log injection: set <code>DD_LOGS_INJECTION=true</code>. The tracer automatically injects the current Trace ID and Span ID into every log line. In Datadog, you can then click "View Logs" from within a trace flame graph to jump to the exact logs for that request.</div></div>
+      <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)">What is a Service Map and what does it show?<span class="chevron">▼</span></div><div class="qa-a">The Service Map is an auto-generated visual graph of service dependencies derived from trace data. Each node is a service, and edges show which services call which. The edges are color-coded by error rate and thickness represents traffic volume — giving instant visual insight into the health of your whole application.</div></div>
+    </div>
+
+    <div class="module-nav">
+      <button class="nav-btn" onclick="showModule(3)">← Previous</button>
+      <button class="nav-btn primary" onclick="showModule(5)">Next: Log Management →</button>
+    </div>
+  </div>
+
+  <!-- ===== MODULE 6 ===== -->
+  <div class="module" id="mod5">
+    <div class="module-header">
+      <div class="module-num">MOD 06</div>
+      <div>
+        <div class="module-title">Log Management</div>
+        <div class="module-desc">Collect, parse, enrich, and search logs at scale — and turn them into actionable alerts.</div>
+      </div>
+    </div>
+
+    <div class="summary-box">
+      <h3>📋 Module Summary</h3>
+      <p>Log Management turns raw text log data into structured, searchable, and actionable insights. Logs flow through a <strong>Processing Pipeline</strong> where they are parsed (Grok), enriched (GeoIP, user-agent), and filtered. They are then <strong>indexed</strong> (fully searchable, higher cost) or archived (cheaper, slower to query). Log-based monitors complete the alerting loop.</p>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-flow">⚙️</span> Log Collection Methods</div>
+      <div class="def-grid">
+        <div class="def-card"><div class="def-term">Agent File Tailing</div><div class="def-body">Agent tails log files from disk. Configure in <code>conf.d/logs.yaml</code>. Works for any application writing to files.</div></div>
+        <div class="def-card"><div class="def-term">stdout (Containers)</div><div class="def-body">Agent reads container stdout/stderr. Zero config needed for Docker/K8s containers with <code>logs_agent_container_enabled</code>.</div></div>
+        <div class="def-card"><div class="def-term">Syslog</div><div class="def-body">System logs forwarded via syslog protocol. Agent listens on a port or socket.</div></div>
+        <div class="def-card"><div class="def-term">Lambda / Forwarder</div><div class="def-body">For AWS services — a Lambda function forwards CloudWatch Logs to Datadog.</div></div>
+      </div>
+      <span class="code-label">Agent Log Config (conf.d/python.d/conf.yaml)</span>
+      <div class="code-block"><span class="keyword">logs</span>:
+  - <span class="keyword">type</span>: <span class="string">file</span>
+    <span class="keyword">path</span>: <span class="string">/var/log/myapp/app.log</span>
+    <span class="keyword">service</span>: <span class="string">my-python-app</span>
+    <span class="keyword">source</span>: <span class="string">python</span>
+    <span class="keyword">env</span>: <span class="string">production</span>
+    <span class="keyword">tags</span>: [<span class="string">team:backend</span>]</div>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-flow">⚙️</span> Log Processing Pipeline</div>
+      <div class="ascii-diagram">
+  Raw Log Line                Processing Pipeline             Indexed Log
+  ──────────────────────────────────────────────────────────────────────
+  
+  "2024-01-15 10:22:31 ERROR   ┌─ Grok Parser ──────────┐   {
+   [checkout] Payment failed    │  timestamp: 2024-01-15  │    "level": "ERROR",
+   for user 42, DB timeout"    │  level: ERROR            │    "service": "checkout",
+                               │  service: checkout       │    "message": "Payment failed",
+                               │  message: Payment failed │    "user_id": "42",
+                               └────────────┬────────────┘    "error.type": "DBTimeout",
+                                            │                  "timestamp": "2024-01-15..."
+                               ┌─ Enrichment ┤               }
+                               │  GeoIP       │
+                               │  User-Agent  │
+                               │  Remapper    │
+                               └────────────┬┘
+                                            │
+                               ┌─ Filter ───┘
+                               │  Drop debug logs in prod
+                               └──────────────────────────▶ Indexed / Archived</div>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-def">📖</span> Key Log Processing Processors</div>
+      <table class="info-table">
+        <thead><tr><th>Processor</th><th>What It Does</th><th>Example</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Grok Parser</strong></td><td>Extracts structured fields from raw log text using patterns</td><td>Extracts timestamp, level, message from a log line</td></tr>
+          <tr><td><strong>Remapper</strong></td><td>Renames attributes to standard names</td><td>Maps <code>log_level</code> → <code>status</code></td></tr>
+          <tr><td><strong>GeoIP Enricher</strong></td><td>Adds geographic data from an IP address</td><td>Adds country, city, ASN from client_ip</td></tr>
+          <tr><td><strong>Category Processor</strong></td><td>Creates a new field based on conditions</td><td>Maps HTTP 5xx status codes → "server_error"</td></tr>
+          <tr><td><strong>Arithmetic Processor</strong></td><td>Computes derived numeric fields</td><td>Calculates response time in ms from nanoseconds</td></tr>
+          <tr><td><strong>Filter</strong></td><td>Drops or routes logs based on conditions</td><td>Drop all debug-level logs in production</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-def">🔍</span> Log Search Syntax</div>
+      <span class="code-label">Log Query Examples</span>
+      <div class="code-block"><span class="comment"># Filter by service and status</span>
+service:<span class="string">checkout</span> status:<span class="value">error</span>
+
+<span class="comment"># Wildcard search</span>
+service:<span class="string">checkout</span> <span class="string">"payment failed"</span>
+
+<span class="comment"># Range query on numeric field</span>
+http.status_code:[<span class="value">500</span> TO <span class="value">599</span>]
+
+<span class="comment"># Negation</span>
+service:<span class="string">checkout</span> -status:<span class="value">info</span>
+
+<span class="comment"># Boolean operators</span>
+service:<span class="string">checkout</span> (<span class="value">error</span> OR <span class="value">timeout</span>) env:<span class="string">production</span></div>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-lab">🧪</span> Hands-on Lab</div>
+      <div class="lab-box">
+        <h4>🔬 Lab 6: Log Collection & Alerting</h4>
+        <ul class="lab-tasks">
+          <li>Configure the Agent to tail <code>/var/log/syslog</code> and tag it with <code>source:syslog</code></li>
+          <li>Write a sample Python app that logs at DEBUG/INFO/ERROR levels and ship logs to Datadog</li>
+          <li>In <strong>Logs → Configuration → Pipelines</strong>, create a Grok parser for your log format</li>
+          <li>Search for <code>status:error service:my-app</code> in the Log Explorer</li>
+          <li>Create a Log Analytics query to count errors per service over time (bar chart)</li>
+          <li>Create a <strong>Log Monitor</strong> that alerts when ERROR count exceeds 10 in 5 minutes</li>
+          <li><strong>Bonus:</strong> Set up a Log Archive to S3 for long-term retention</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-tip">💡</span> Tips &amp; Best Practices</div>
+      <ul class="tip-list">
+        <li>Use structured logging (JSON) in your apps — it eliminates the need for Grok parsing</li>
+        <li>Set <code>DD_LOGS_INJECTION=true</code> to automatically include Trace IDs in logs for correlation</li>
+        <li>Use <strong>Exclusion Filters</strong> to stop indexing high-volume, low-value logs (health checks, debug) to save cost</li>
+        <li>Create <strong>Log Archives</strong> to S3/GCS/Azure Blob for compliance and long-term storage at lower cost</li>
+        <li>Apply <strong>Sensitive Data Scanner</strong> to automatically redact PII (emails, credit card numbers) in logs</li>
+      </ul>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-qa">❓</span> Quick Revision Q&amp;A</div>
+      <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)">What is the difference between Log Indexing and Log Archiving?<span class="chevron">▼</span></div><div class="qa-a"><strong>Indexing</strong> makes logs fully searchable in the Datadog Log Explorer in real-time but costs more per GB. <strong>Archiving</strong> sends logs to cheap storage (S3, GCS) where they are not immediately searchable — you can rehydrate them into Datadog later when needed for investigation.</div></div>
+      <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)">What is a Grok Parser and when is it needed?<span class="chevron">▼</span></div><div class="qa-a">Grok is a pattern-matching language for extracting structured fields from unstructured text logs. It's needed when your application doesn't log in JSON format. For example, parsing "2024-01-15 ERROR Payment failed" into separate timestamp, level, and message fields. If your app already logs JSON, Grok parsing isn't needed.</div></div>
+      <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)">How do you reduce the cost of Datadog Log Management?<span class="chevron">▼</span></div><div class="qa-a">Use <strong>Exclusion Filters</strong> to drop high-volume low-value logs (health check endpoints, verbose debug logs) before indexing. Use <strong>Log Archives</strong> for compliance logs that rarely need querying. Only index logs that provide real operational value.</div></div>
+      <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)">How do you search for all HTTP 500 errors from the checkout service in production?<span class="chevron">▼</span></div><div class="qa-a">Use the query: <code>service:checkout env:production http.status_code:[500 TO 599]</code>. This filters by the service tag, the env tag, and a range query on the HTTP status code attribute extracted during log processing.</div></div>
+      <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)">What is Log Correlation and how does it work in Datadog?<span class="chevron">▼</span></div><div class="qa-a">Log Correlation links logs to the APM trace that generated them by injecting <code>dd.trace_id</code> and <code>dd.span_id</code> into each log line. When enabled via <code>DD_LOGS_INJECTION=true</code>, you can click "View Trace" from a log entry or "View Logs" from a trace — jumping between the two in one click.</div></div>
+    </div>
+
+    <div class="module-nav">
+      <button class="nav-btn" onclick="showModule(4)">← Previous</button>
+      <button class="nav-btn primary" onclick="showModule(6)">Next: Synthetic & RUM →</button>
+    </div>
+  </div>
+
+  <!-- ===== MODULE 7 ===== -->
+  <div class="module" id="mod6">
+    <div class="module-header">
+      <div class="module-num">MOD 07</div>
+      <div>
+        <div class="module-title">Synthetic &amp; RUM Monitoring</div>
+        <div class="module-desc">Proactively test your APIs and websites and measure real user experience across the globe.</div>
+      </div>
+    </div>
+
+    <div class="summary-box">
+      <h3>📋 Module Summary</h3>
+      <p><strong>Synthetic Monitoring</strong> simulates user traffic from global locations to proactively detect outages and performance degradation — before users report it. <strong>Real User Monitoring (RUM)</strong> captures actual frontend performance data from real browsers and mobile apps. Together they give full visibility into user experience.</p>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-def">📖</span> Synthetic vs RUM — Key Comparison</div>
+      <table class="info-table">
+        <thead><tr><th></th><th>Synthetic Monitoring</th><th>Real User Monitoring (RUM)</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Traffic Type</strong></td><td>Simulated (bots)</td><td>Real user sessions</td></tr>
+          <tr><td><strong>When it runs</strong></td><td>On a schedule (e.g., every 1 min)</td><td>Always (every user visit)</td></tr>
+          <tr><td><strong>Best for</strong></td><td>Uptime monitoring, regression testing, SLA</td><td>Performance, UX, conversion funnels</td></tr>
+          <tr><td><strong>Locations</strong></td><td>Datadog managed global PoPs</td><td>Wherever users actually are</td></tr>
+          <tr><td><strong>Data</strong></td><td>Response time, status code, assertion results</td><td>Page load, LCP, CLS, user sessions, errors</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-flow">⚙️</span> Synthetic Test Types</div>
+      <div class="def-grid">
+        <div class="def-card"><div class="def-term">API Test</div><div class="def-body">Sends HTTP requests to an endpoint and validates response code, body, headers, and latency. Runs on a schedule from multiple locations.</div></div>
+        <div class="def-card"><div class="def-term">Multistep API Test</div><div class="def-body">Chains multiple HTTP requests (login → get token → use token). Useful for testing authentication flows.</div></div>
+        <div class="def-card"><div class="def-term">Browser Test</div><div class="def-body">Uses a real Chrome browser to simulate user journeys (login, add to cart, checkout). Records actions as steps.</div></div>
+        <div class="def-card"><div class="def-term">SSL Test</div><div class="def-body">Monitors TLS certificate expiry and validity. Alerts before certificates expire.</div></div>
+        <div class="def-card"><div class="def-term">DNS Test</div><div class="def-body">Verifies DNS records resolve correctly. Detects DNS hijacking or misconfiguration.</div></div>
+        <div class="def-card"><div class="def-term">TCP Test</div><div class="def-body">Checks TCP connectivity to a port. Useful for non-HTTP services.</div></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-flow">⚙️</span> Setting Up a Synthetic API Test</div>
+      <div class="steps">
+        <div class="step"><div class="step-num">1</div><div class="step-content"><strong>Go to Synthetics → New Test → API Test</strong><p>Enter the URL, method (GET/POST/etc.), and any request headers or body.</p></div></div>
+        <div class="step"><div class="step-num">2</div><div class="step-content"><strong>Add Assertions</strong><p>Define what "passing" means: status code = 200, response body contains "success", latency &lt; 500ms.</p></div></div>
+        <div class="step"><div class="step-num">3</div><div class="step-content"><strong>Select Test Locations</strong><p>Choose 3+ global locations (e.g., Virginia, Frankfurt, Tokyo) for true global uptime monitoring.</p></div></div>
+        <div class="step"><div class="step-num">4</div><div class="step-content"><strong>Set Schedule and Alerts</strong><p>Run every 1-5 minutes. Configure alerts when X% of locations fail — this prevents false alerts from single PoP issues.</p></div></div>
+        <div class="step"><div class="step-num">5</div><div class="step-content"><strong>Add to SLO</strong><p>Use Synthetic test results as the SLI for an Uptime SLO to track your 99.9% availability target.</p></div></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-def">📱</span> Real User Monitoring (RUM) Key Metrics</div>
+      <table class="info-table">
+        <thead><tr><th>Metric</th><th>What It Measures</th><th>Good Threshold</th></tr></thead>
+        <tbody>
+          <tr><td><strong>LCP</strong> (Largest Contentful Paint)</td><td>Time for largest visible element to render</td><td>&lt; 2.5s</td></tr>
+          <tr><td><strong>FID</strong> (First Input Delay)</td><td>Time from first interaction to browser response</td><td>&lt; 100ms</td></tr>
+          <tr><td><strong>CLS</strong> (Cumulative Layout Shift)</td><td>Visual stability — how much the page shifts</td><td>&lt; 0.1</td></tr>
+          <tr><td><strong>FCP</strong> (First Contentful Paint)</td><td>Time for first content to appear</td><td>&lt; 1.8s</td></tr>
+          <tr><td><strong>Page Load Time</strong></td><td>Total time for page to fully load</td><td>Context-dependent</td></tr>
+          <tr><td><strong>Session Duration</strong></td><td>How long users stay on the site</td><td>Higher = better engagement</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-lab">🧪</span> Hands-on Lab</div>
+      <div class="lab-box">
+        <h4>🔬 Lab 7: Synthetic Testing + RUM Setup</h4>
+        <ul class="lab-tasks">
+          <li>Create a <strong>Synthetic API Test</strong> on a public API (e.g., <code>https://api.github.com/zen</code>) asserting status 200 and latency &lt; 1000ms from 3 locations</li>
+          <li>Create a <strong>Multistep API Test</strong> that logs in and then fetches a protected resource</li>
+          <li>Add the <strong>RUM JavaScript snippet</strong> to a sample HTML page to start capturing user sessions</li>
+          <li>Open the <strong>RUM → Session Explorer</strong> and replay a user session</li>
+          <li>Create an <strong>SLO</strong> based on your Synthetic test — target 99.9% uptime over 30 days</li>
+          <li>Correlate a slow RUM session with its backend APM trace using the Trace ID link</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-qa">❓</span> Quick Revision Q&amp;A</div>
+      <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)">What is the main difference between Synthetic monitoring and RUM?<span class="chevron">▼</span></div><div class="qa-a"><strong>Synthetic</strong> uses simulated (bot) traffic run on a schedule from global locations — it's proactive and tells you about issues before users hit them. <strong>RUM</strong> captures data from real user browsers and tells you about performance and errors users are actually experiencing.</div></div>
+      <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)">What are Core Web Vitals and why do they matter?<span class="chevron">▼</span></div><div class="qa-a">Core Web Vitals are Google's metrics for user experience quality: <strong>LCP</strong> (loading speed), <strong>FID</strong> (interactivity), <strong>CLS</strong> (visual stability). They directly influence Google search rankings and correlate strongly with user engagement and conversion rates.</div></div>
+      <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)">How do you prevent false positives in Synthetic tests?<span class="chevron">▼</span></div><div class="qa-a">Configure the alert to fire only when X% of test locations fail (e.g., 3 out of 5 locations). A single location failure may be a transient network issue, not your service being down. Requiring failure from multiple locations ensures you're seeing a real outage.</div></div>
+      <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)">How would you use Synthetics to enforce an SLA?<span class="chevron">▼</span></div><div class="qa-a">Create an <strong>SLO (Service Level Objective)</strong> in Datadog using the Synthetic test as the SLI. Set the target (e.g., 99.9% of test runs return 200 OK over 30 days). Datadog tracks the error budget and alerts when you're burning through it too quickly.</div></div>
+      <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)">How do you correlate a user-reported slow page load with a backend trace?<span class="chevron">▼</span></div><div class="qa-a">RUM injects the <strong>RUM Trace ID</strong> into every XHR/fetch request as a header. When APM is also enabled, this ID links the RUM session to the corresponding backend trace. In the RUM Session Explorer, click the slow request → "View Trace" to jump to the APM flame graph for that exact request.</div></div>
+    </div>
+
+    <div class="module-nav">
+      <button class="nav-btn" onclick="showModule(5)">← Previous</button>
+      <button class="nav-btn primary" onclick="showModule(7)">Next: Security →</button>
+    </div>
+  </div>
+
+  <!-- ===== MODULE 8 ===== -->
+  <div class="module" id="mod7">
+    <div class="module-header">
+      <div class="module-num">MOD 08</div>
+      <div>
+        <div class="module-title">Security Monitoring</div>
+        <div class="module-desc">Detect threats in real-time, monitor compliance, and correlate security signals across your entire stack.</div>
+      </div>
+    </div>
+
+    <div class="summary-box">
+      <h3>📋 Module Summary</h3>
+      <p>Datadog Security Monitoring (SIEM) analyzes logs, metrics, and network data in real-time to detect threats. Detection Rules fire Security Signals when suspicious activity is detected. It also supports compliance frameworks (PCI DSS, HIPAA, SOC2) and Application Security Management (ASM) for OWASP Top 10 protection.</p>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-def">📖</span> Key Security Concepts</div>
+      <div class="def-grid">
+        <div class="def-card"><div class="def-term">SIEM</div><div class="def-body">Security Information and Event Management — correlating events across systems to detect threats.</div></div>
+        <div class="def-card"><div class="def-term">Detection Rule</div><div class="def-body">A query-based or ML-based rule that triggers a Security Signal when conditions are met (e.g., 5 failed logins in 1 min).</div></div>
+        <div class="def-card"><div class="def-term">Security Signal</div><div class="def-body">An alert generated when a Detection Rule fires. Contains context: who, what, when, where, and severity.</div></div>
+        <div class="def-card"><div class="def-term">Threat Intelligence</div><div class="def-body">Datadog automatically enriches events with known malicious IP lists, CVE data, and threat feeds.</div></div>
+        <div class="def-card"><div class="def-term">CSPM</div><div class="def-body">Cloud Security Posture Management — continuously checks your cloud config against compliance frameworks.</div></div>
+        <div class="def-card"><div class="def-term">ASM</div><div class="def-body">Application Security Management — detects and blocks OWASP Top 10 attacks (SQLi, XSS, etc.) in real-time.</div></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-flow">⚙️</span> Security Signal Investigation Workflow</div>
+      <div class="ascii-diagram">
+  Log / Metric Event
+        │
+        ▼
+  ┌──────────────────┐
+  │  Detection Rule  │ ◄── Out-of-box rules (500+) + Custom rules
+  │  Evaluates       │
+  └────────┬─────────┘
+           │ Rule matches
+           ▼
+  ┌──────────────────┐
+  │ Security Signal  │  Severity: CRITICAL / HIGH / MEDIUM / INFO
+  │ Created          │  Context: source IP, user, host, timeframe
+  └────────┬─────────┘
+           │
+           ▼
+  ┌──────────────────────────────────────────┐
+  │  Investigation                           │
+  │  1. Who: which user/IP triggered it?     │
+  │  2. What: which rule fired, why?         │
+  │  3. Related: correlated logs, metrics,   │
+  │     traces for the same timeframe        │
+  │  4. Action: block, escalate, dismiss     │
+  └──────────────────────────────────────────┘</div>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-def">📋</span> Compliance Monitoring (CSPM)</div>
+      <p>Cloud Security Posture Management (CSPM) continuously scans your cloud infrastructure configuration against industry frameworks:</p>
+      <div class="def-grid">
+        <div class="def-card"><div class="def-term">PCI DSS</div><div class="def-body">Payment Card Industry standard. Requires encryption, access controls, log monitoring for cardholder data environments.</div></div>
+        <div class="def-card"><div class="def-term">HIPAA</div><div class="def-body">US healthcare data standard. Requires audit logging, access controls, and breach detection for PHI.</div></div>
+        <div class="def-card"><div class="def-term">SOC 2</div><div class="def-body">Trust Services Criteria covering security, availability, and confidentiality. Common for SaaS providers.</div></div>
+        <div class="def-card"><div class="def-term">CIS Benchmarks</div><div class="def-body">Center for Internet Security hardening guides. Datadog maps your config to CIS controls.</div></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-lab">🧪</span> Hands-on Lab</div>
+      <div class="lab-box">
+        <h4>🔬 Lab 8: Security Simulation & Investigation</h4>
+        <ul class="lab-tasks">
+          <li>Enable <strong>Cloud SIEM</strong> in your Datadog account and review the out-of-box detection rules</li>
+          <li>Simulate a brute-force attack by running 10 rapid failed SSH logins to your test VM</li>
+          <li>Check the <strong>Security Signals Explorer</strong> — the brute-force rule should fire within minutes</li>
+          <li>Click into the signal and investigate: correlated logs, source IP, affected host</li>
+          <li>Enable <strong>CSPM</strong> and run a compliance scan — review any AWS S3 bucket misconfigurations</li>
+          <li>Create a custom Detection Rule: "Alert when any IAM policy with AdministratorAccess is created"</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-qa">❓</span> Quick Revision Q&amp;A</div>
+      <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)">What is a Security Signal in Datadog?<span class="chevron">▼</span></div><div class="qa-a">A Security Signal is an alert generated when a Detection Rule fires. It contains rich context: which rule matched, which entities (users, IPs, hosts) were involved, the timeline of events, related logs and traces, and a severity level (CRITICAL/HIGH/MEDIUM/INFO). Signals can be triaged and assigned to team members.</div></div>
+      <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)">What is the difference between SIEM and CSPM?<span class="chevron">▼</span></div><div class="qa-a"><strong>SIEM</strong> (Security Monitoring) analyzes real-time events (logs, network traffic) to detect active threats and anomalous behavior. <strong>CSPM</strong> (Cloud Security Posture Management) checks your cloud infrastructure configuration against compliance frameworks — it's about misconfiguration, not active attacks.</div></div>
+      <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)">What is Application Security Management (ASM)?<span class="chevron">▼</span></div><div class="qa-a">ASM integrates with the APM tracer to detect and block OWASP Top 10 application-layer attacks (SQL injection, XSS, SSRF, etc.) in real-time — without a separate WAF. It uses the trace context to identify malicious requests and can block them automatically.</div></div>
+      <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)">How does Datadog enrich Security Signals with threat intelligence?<span class="chevron">▼</span></div><div class="qa-a">Datadog automatically cross-references IP addresses, domains, and file hashes in your logs and network data against threat intelligence feeds (known malicious IPs, Tor exit nodes, botnets, CVE databases). This enrichment appears directly in the Security Signal to help analysts prioritize without manual lookups.</div></div>
+    </div>
+
+    <div class="module-nav">
+      <button class="nav-btn" onclick="showModule(6)">← Previous</button>
+      <button class="nav-btn primary" onclick="showModule(8)">Next: Automation →</button>
+    </div>
+  </div>
+
+  <!-- ===== MODULE 9 ===== -->
+  <div class="module" id="mod8">
+    <div class="module-header">
+      <div class="module-num">MOD 09</div>
+      <div>
+        <div class="module-title">Automation &amp; Advanced Topics</div>
+        <div class="module-desc">Automate Datadog management at scale using the API, Terraform, and advanced monitoring patterns.</div>
+      </div>
+    </div>
+
+    <div class="summary-box">
+      <h3>📋 Module Summary</h3>
+      <p>At scale, manual dashboard and monitor creation doesn't work. The <strong>Datadog API</strong> allows programmatic management of all Datadog resources. <strong>Terraform</strong> enables Infrastructure as Code for Datadog — version-controlling your monitors and dashboards like application code. <strong>Notebooks</strong> and composite monitors complete the advanced toolkit.</p>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-flow">⚙️</span> The Datadog API</div>
+      <p>Every action in the Datadog UI is backed by an API. The API uses API keys (for authentication) and Application keys (for identifying the caller). All endpoints return JSON.</p>
+      <span class="code-label">API Key Setup</span>
+      <div class="code-block"><span class="comment"># Set keys as environment variables</span>
+<span class="keyword">export</span> DD_API_KEY=<span class="string">"your_api_key_here"</span>
+<span class="keyword">export</span> DD_APP_KEY=<span class="string">"your_app_key_here"</span>
+
+<span class="comment"># Create a monitor via API (curl)</span>
+curl -X POST <span class="string">"https://api.datadoghq.com/api/v1/monitor"</span> \
+  -H <span class="string">"DD-API-KEY: ${DD_API_KEY}"</span> \
+  -H <span class="string">"DD-APPLICATION-KEY: ${DD_APP_KEY}"</span> \
+  -H <span class="string">"Content-Type: application/json"</span> \
+  -d @monitor.json
+
+<span class="comment"># Python SDK example</span>
+<span class="keyword">from</span> datadog_api_client.v1 <span class="keyword">import</span> ApiClient, Configuration
+<span class="keyword">from</span> datadog_api_client.v1.api.monitors_api <span class="keyword">import</span> MonitorsApi
+
+configuration = Configuration()
+<span class="keyword">with</span> ApiClient(configuration) <span class="keyword">as</span> api_client:
+    api_instance = MonitorsApi(api_client)
+    monitors = api_instance.list_monitors()</div>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-flow">🏗️</span> Datadog + Terraform (Infrastructure as Code)</div>
+      <p>The official Datadog Terraform provider lets you define dashboards, monitors, SLOs, and integrations as code. This enables version control, code review, and repeatable deployments.</p>
+      <span class="code-label">Terraform — Creating a Monitor</span>
+      <div class="code-block"><span class="comment"># main.tf</span>
+<span class="keyword">terraform</span> {
+  required_providers {
+    datadog = { source = <span class="string">"DataDog/datadog"</span> }
+  }
+}
+
+<span class="keyword">provider</span> <span class="string">"datadog"</span> {
+  api_key = var.datadog_api_key
+  app_key = var.datadog_app_key
+}
+
+<span class="keyword">resource</span> <span class="string">"datadog_monitor"</span> <span class="string">"high_cpu"</span> {
+  name    = <span class="string">"High CPU on Production Hosts"</span>
+  type    = <span class="string">"metric alert"</span>
+  message = <span class="string">"CPU is above 90% on {{host.name}} @pagerduty"</span>
+  query   = <span class="string">"avg(last_5m):avg:system.cpu.user{env:production} by {host} > 90"</span>
+  
+  monitor_thresholds {
+    critical = <span class="value">90</span>
+    warning  = <span class="value">75</span>
+  }
+
+  tags = [<span class="string">"env:production"</span>, <span class="string">"team:sre"</span>]
+}
+
+<span class="keyword">resource</span> <span class="string">"datadog_dashboard"</span> <span class="string">"overview"</span> {
+  title       = <span class="string">"Infrastructure Overview"</span>
+  layout_type = <span class="string">"ordered"</span>
+  
+  widget {
+    timeseries_definition {
+      title = <span class="string">"CPU Usage"</span>
+      request {
+        q            = <span class="string">"avg:system.cpu.user{$env} by {host}"</span>
+        display_type = <span class="string">"line"</span>
+      }
+    }
+  }
+}</div>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-def">📒</span> Datadog Notebooks</div>
+      <p>Notebooks combine live Datadog data (graphs, metrics, logs) with markdown documentation in a single scrollable page. They're ideal for incident postmortems, on-call runbooks, and analysis reports.</p>
+      <div class="def-grid">
+        <div class="def-card"><div class="def-term">Incident Analysis</div><div class="def-body">Document an incident inline with the actual graphs showing the spike, logs, and timeline of events.</div></div>
+        <div class="def-card"><div class="def-term">Runbooks</div><div class="def-body">On-call runbooks with embedded live metric checks — "Is the DB slow?" → embedded DB latency graph.</div></div>
+        <div class="def-card"><div class="def-term">Capacity Reports</div><div class="def-body">Weekly/monthly reports combining graphs and written analysis. Can be shared via URL or exported to PDF.</div></div>
+        <div class="def-card"><div class="def-term">Collaborative Editing</div><div class="def-body">Multiple team members can edit simultaneously — similar to Google Docs but with live Datadog data.</div></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-def">🎯</span> SLOs — Service Level Objectives</div>
+      <p>SLOs define reliability targets. Datadog tracks two types:</p>
+      <table class="info-table">
+        <thead><tr><th>SLO Type</th><th>Based On</th><th>Example</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Metric-based</strong></td><td>Good events / Total events</td><td>99% of HTTP requests return 200 over 30 days</td></tr>
+          <tr><td><strong>Monitor-based</strong></td><td>% of time monitor is in OK state</td><td>Service uptime &gt; 99.9% over 7 days</td></tr>
+        </tbody>
+      </table>
+      <div class="alert alert-warn">⚠️ <strong>Error Budget:</strong> If your SLO is 99.9% over 30 days, your error budget is 43.8 minutes of allowed downtime. When burned too quickly, Datadog alerts your team.</div>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-lab">🧪</span> Hands-on Lab</div>
+      <div class="lab-box">
+        <h4>🔬 Lab 9: API, Terraform & Advanced Monitoring</h4>
+        <ul class="lab-tasks">
+          <li>Generate an API key and Application key from <strong>Organization Settings → API Keys</strong></li>
+          <li>Use the Datadog Python SDK to list all monitors programmatically and print their names + states</li>
+          <li>Write a Terraform file defining 1 monitor, 1 dashboard, and 1 SLO — apply with <code>terraform apply</code></li>
+          <li>Make a change to the monitor threshold in Terraform, run <code>terraform plan</code> to preview, then <code>apply</code></li>
+          <li>Create a <strong>Notebook</strong> documenting a simulated incident with an embedded graph + markdown RCA</li>
+          <li>Set up a <strong>Composite Monitor</strong> combining CPU + Memory + Disk monitors with AND logic</li>
+          <li><strong>Bonus:</strong> Use the Datadog API to programmatically mute all monitors tagged <code>env:staging</code></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-tip">💡</span> Tips &amp; Best Practices</div>
+      <ul class="tip-list">
+        <li>Store Terraform state in a remote backend (S3 + DynamoDB) — never commit local state files</li>
+        <li>Use Terraform workspaces to manage Datadog configs per environment (staging, production)</li>
+        <li>Use the <strong>Datadog Exporter</strong> to export existing UI resources to Terraform HCL as a starting point</li>
+        <li>Protect API keys — use a secrets manager (AWS Secrets Manager, Vault) not environment files</li>
+        <li>Use <strong>Monitors as Code</strong> via Terraform from day 1 to avoid "monitor sprawl" — hundreds of undocumented monitors</li>
+        <li>Notebooks are ephemeral by default — pin important ones to make them permanent</li>
+      </ul>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon icon-qa">❓</span> Quick Revision Q&amp;A</div>
+      <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)">What is the difference between an API Key and an Application Key in Datadog?<span class="chevron">▼</span></div><div class="qa-a">An <strong>API Key</strong> is used to authenticate your Agent or API calls — it authorizes sending data to Datadog. An <strong>Application Key</strong> additionally identifies the calling application and is required for management API calls (creating monitors, dashboards, etc.). Both are needed together for API automation.</div></div>
+      <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)">Why use Terraform for Datadog instead of the UI?<span class="chevron">▼</span></div><div class="qa-a">Terraform enables <strong>Infrastructure as Code</strong> for Datadog: monitors and dashboards are version-controlled, changes are code-reviewed, configurations are reproducible across environments, and you can roll back a bad monitor change with <code>git revert</code>. At scale (100s of monitors), UI management becomes unmanageable.</div></div>
+      <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)">What is an Error Budget in the context of SLOs?<span class="chevron">▼</span></div><div class="qa-a">The error budget is the allowed amount of unreliability implied by your SLO. For a 99.9% monthly SLO: error budget = 0.1% of 30 days = ~43.8 minutes of downtime. If you burn it all before month-end, you should prioritize reliability work over new features. Datadog tracks burn rate and alerts when budget is being consumed too fast.</div></div>
+      <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)">What are Datadog Notebooks best used for?<span class="chevron">▼</span></div><div class="qa-a">Notebooks are best for: (1) <strong>Incident postmortems</strong> — combine the real timeline graphs with written analysis; (2) <strong>On-call runbooks</strong> — embed live metric checks so the on-call engineer sees real data while following steps; (3) <strong>Capacity planning reports</strong> — combine trend graphs with written recommendations.</div></div>
+      <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)">How would you programmatically silence all monitors for a staging environment during a load test?<span class="chevron">▼</span></div><div class="qa-a">Use the Datadog API's <code>POST /api/v1/downtime</code> endpoint to create a downtime schedule scoped to <code>env:staging</code>. This mutes all monitors matching that scope for the specified duration. You can also do this via Terraform's <code>datadog_downtime</code> resource or directly in the UI under Monitors → Manage Downtime.</div></div>
+      <div class="qa-item"><div class="qa-q" onclick="toggleQA(this)">Name 3 things you can manage via Terraform with the Datadog provider.<span class="chevron">▼</span></div><div class="qa-a"><strong>1. Monitors</strong> (<code>datadog_monitor</code>) — create, update, and delete metric/anomaly/log monitors. <strong>2. Dashboards</strong> (<code>datadog_dashboard</code>) — define all widgets, layout, and template variables as code. <strong>3. SLOs</strong> (<code>datadog_service_level_objective</code>) — define SLO targets and SLI queries. Additional: users, teams, integrations, downtimes, synthetics tests.</div></div>
+    </div>
+
+    <div class="section" style="background: var(--dd-purple-pale); border-color: #C4B5F0;">
+      <div class="section-title"><span class="icon icon-qa">🎓</span> Course Complete — Final Revision Checklist</div>
+      <div class="two-col">
+        <div>
+          <h2 class="sub">Core Concepts</h2>
+          <ul class="tip-list">
+            <li>Explain Metrics, Traces, Logs and when to use each</li>
+            <li>Install and configure the Datadog Agent on Linux</li>
+            <li>Apply Unified Service Tagging (env, service, version)</li>
+            <li>Build dashboards with Template Variables</li>
+            <li>Create metric, anomaly, and composite monitors</li>
+          </ul>
+        </div>
+        <div>
+          <h2 class="sub">Advanced Skills</h2>
+          <ul class="tip-list">
+            <li>Instrument an app with APM and interpret a flame graph</li>
+            <li>Build log processing pipelines with Grok</li>
+            <li>Configure Synthetic API tests and RUM</li>
+            <li>Investigate a Security Signal from detection to root cause</li>
+            <li>Manage Datadog resources with Terraform</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="module-nav">
+      <button class="nav-btn" onclick="showModule(7)">← Previous</button>
+      <button class="nav-btn primary" onclick="showModule(0)">↩ Back to Start</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  let currentModule = 0;
+  const totalModules = 9;
+
+  function showModule(index) {
+    document.querySelectorAll('.module').forEach(m => m.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById('mod' + index).classList.add('active');
+    document.querySelectorAll('.nav-item')[index].classList.add('active');
+    document.getElementById('progressFill').style.width = ((index + 1) / totalModules * 100) + '%';
+    currentModule = index;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    const nav = document.getElementById('navBar');
+    const btn = document.querySelectorAll('.nav-item')[index];
+    btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+  }
+
+  function toggleQA(el) {
+    const answer = el.nextElementSibling;
+    const isOpen = answer.classList.contains('open');
+    el.closest('.section').querySelectorAll('.qa-a').forEach(a => a.classList.remove('open'));
+    el.closest('.section').querySelectorAll('.qa-q').forEach(q => q.classList.remove('open'));
+    if (!isOpen) {
+      answer.classList.add('open');
+      el.classList.add('open');
+    }
+  }
+</script>
+
+</body>
+</html>
